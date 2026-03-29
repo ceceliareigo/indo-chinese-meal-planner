@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indo-Chinese Meal Planner</title>
+<style>
+  :root {
+    --primary: #e63946;
+    --primary-dark: #c1121f;
+    --accent: #f4a261;
+    --bg: #1a1a2e;
+    --bg-card: #16213e;
+    --bg-card2: #0f3460;
+    --text: #edf2f4;
+    --text-muted: #a8b2d1;
+    --success: #06d6a0;
+    --border: #233554;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--bg-card2));
+    padding: 1.5rem 2rem;
+    text-align: center;
+    border-bottom: 3px solid var(--accent);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+  /* Navigation */
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  nav button {
+    padding: 0.6rem 1.2rem;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  nav button:hover { border-color: var(--accent); color: var(--text); }
+  nav button.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  /* Main Content */
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Week Selector */
+  .week-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .week-selector label {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+  }
+  .week-selector select {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card2);
+    color: var(--text);
+    font-size: 0.9rem;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .week-selector select:hover,
+  .week-selector select:focus {
+    border-color: var(--accent);
+  }
+
+  /* Prep Alert Banner */
+  .prep-alert {
+    background: linear-gradient(135deg, var(--accent), #e76f51);
+    color: #1a1a2e;
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .prep-alert:hover { transform: scale(1.01); }
+  .prep-alert .icon { font-size: 1.5rem; }
+
+  /* Day Cards */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+  .day-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .day-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .day-card-header {
+    padding: 0.75rem 1rem;
+    background: var(--bg-card2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+  }
+  .day-time {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .day-card-body { padding: 1rem; }
+  .day-card-body h3 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+  .day-card-body .desc { color: var(--text-muted); font-size: 0.85rem; }
+  .day-card-body .tags { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
+  .tag {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .tag.easy { border-color: var(--success); color: var(--success); }
+  .tag.cost { border-color: var(--accent); color: var(--accent); }
+
+  /* Recipe Detail */
+  .recipe-detail {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+  }
+  .recipe-detail h2 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  .recipe-meta {
+    display: flex; gap: 1.5rem; color: var(--text-muted);
+    font-size: 0.85rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .recipe-meta span { display: flex; align-items: center; gap: 0.3rem; }
+
+  .recipe-detail h3 {
+    font-size: 1rem;
+    color: var(--accent);
+    margin: 1.25rem 0 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+
+  .ingredients-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.4rem;
+  }
+  .ingredient-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    font-size: 0.9rem;
+  }
+  .ingredient-item input[type="checkbox"] {
+    accent-color: var(--success);
+    width: 16px;
+    height: 16px;
+  }
+  .ingredient-item.checked label {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  .steps-list { counter-reset: step; }
+  .step-item {
+    display: flex;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .step-item:last-child { border-bottom: none; }
+  .step-num {
+    min-width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .step-text { font-size: 0.9rem; line-height: 1.5; }
+  .step-tip {
+    font-size: 0.8rem;
+    color: var(--accent);
+    margin-top: 0.25rem;
+    font-style: italic;
+  }
+
+  .back-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+  .back-btn:hover { border-color: var(--accent); }
+
+  /* Shopping List */
+  .shopping-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .shopping-section h3 {
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+  }
+  .shopping-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .shopping-item:last-child { border-bottom: none; }
+  .shopping-item .qty { color: var(--text-muted); font-size: 0.8rem; }
+
+  .cost-summary {
+    background: linear-gradient(135deg, var(--bg-card2), var(--bg-card));
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-top: 1rem;
+  }
+  .cost-summary .total {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--success);
+  }
+  .cost-summary .per-meal {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  /* Prep Section */
+  .prep-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .prep-card h3 {
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+  .prep-task {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    align-items: flex-start;
+  }
+  .prep-task input[type="checkbox"] {
+    accent-color: var(--success);
+    width: 16px; height: 16px;
+    margin-top: 3px;
+  }
+  .prep-task-text { font-size: 0.9rem; }
+  .prep-task-time { font-size: 0.8rem; color: var(--text-muted); }
+
+  /* Notification Banner */
+  .notif-banner {
+    background: var(--bg-card);
+    border: 1px solid var(--success);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .notif-banner h3 { color: var(--success); margin-bottom: 0.5rem; }
+  .notif-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .toggle-switch {
+    width: 48px; height: 26px;
+    background: var(--border);
+    border-radius: 13px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .toggle-switch.on { background: var(--success); }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.3s;
+  }
+  .toggle-switch.on::after { transform: translateX(22px); }
+
+  /* Tips Section */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+  .tip-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .tip-card h4 { color: var(--accent); margin-bottom: 0.5rem; font-size: 0.95rem; }
+  .tip-card p { font-size: 0.85rem; color: var(--text-muted); }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.3rem; }
+    main { padding: 1rem; }
+    .recipe-detail { padding: 1.25rem; }
+    .ingredients-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Indo-Chinese <span>Meal Planner</span></h1>
+  <p>Easy, budget-friendly meals for the whole week</p>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('weekly')">Weekly Plan</button>
+  <button onclick="showSection('shopping')">Shopping List</button>
+  <button onclick="showSection('prep')">Sunday Prep</button>
+  <button onclick="showSection('tips')">Time-Saving Tips</button>
+</nav>
+
+<main>
+  <!-- Weekly Plan Section -->
+  <div id="weekly" class="section active">
+    <div class="week-selector">
+      <label for="weekSelect">Select Week:</label>
+      <select id="weekSelect" onchange="switchWeek(this.value)">
+        <option value="0">Week 1 — Classics</option>
+        <option value="1">Week 2 — Street Food Favorites</option>
+        <option value="2">Week 3 — Comfort Bowls</option>
+        <option value="3">Week 4 — Spice It Up</option>
+      </select>
+    </div>
+    <div class="prep-alert" onclick="showSection('prep')">
+      <span class="icon">&#9888;</span>
+      <div>
+        <div>Sunday Prep Reminder</div>
+        <div style="font-weight:400; font-size:0.85rem;">Prepare sauces, chop veggies & marinate proteins to save 2+ hours during the week. Tap to see the full prep plan.</div>
+      </div>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+
+  <!-- Recipe Detail (hidden by default) -->
+  <div id="recipeDetail" class="section">
+    <button class="back-btn" onclick="showSection('weekly')">&larr; Back to Weekly Plan</button>
+    <div class="recipe-detail" id="recipeContent"></div>
+  </div>
+
+  <!-- Shopping List Section -->
+  <div id="shopping" class="section">
+    <h2 style="margin-bottom:1rem;">Weekly Shopping List</h2>
+    <div class="cost-summary">
+      <div style="color:var(--text-muted);font-size:0.85rem;">Estimated Weekly Cost</div>
+      <div class="total">~$25 - $35</div>
+      <div class="per-meal">That's roughly $3.50 - $5.00 per meal</div>
+    </div>
+    <div id="shoppingContent" style="margin-top:1rem;"></div>
+  </div>
+
+  <!-- Prep Section -->
+  <div id="prep" class="section">
+    <h2 style="margin-bottom:0.5rem;">Sunday Prep Plan</h2>
+    <p style="color:var(--text-muted);margin-bottom:1rem;font-size:0.9rem;">Spend ~90 minutes on Sunday to save hours during the week. Check off tasks as you go.</p>
+
+    <div class="notif-banner">
+      <h3>Notifications</h3>
+      <p style="font-size:0.85rem;color:var(--text-muted);">Get a reminder every Sunday at 10 AM to start your weekly prep.</p>
+      <div class="notif-toggle">
+        <div class="toggle-switch" id="notifToggle" onclick="toggleNotifications()"></div>
+        <span id="notifLabel" style="font-size:0.85rem;">Enable Sunday Reminders</span>
+      </div>
+    </div>
+
+    <div id="prepContent"></div>
+  </div>
+
+  <!-- Tips Section -->
+  <div id="tips" class="section">
+    <h2 style="margin-bottom:1rem;">Time & Money Saving Tips</h2>
+    <div class="tips-grid">
+      <div class="tip-card">
+        <h4>Batch Your Sauces</h4>
+        <p>Make a big batch of Indo-Chinese base sauce (soy + vinegar + chili + garlic) on Sunday. Stores for 2 weeks in the fridge and works with almost every recipe.</p>
+      </div>
+      <div class="tip-card">
+        <h4>Pre-Chop Everything</h4>
+        <p>Dice onions, bell peppers, cabbage, and spring onions all at once. Store in airtight containers. Cuts weekday cooking to under 20 minutes.</p>
+      </div>
+      <div class="tip-card">
+        <h4>Frozen Veggies Are Fine</h4>
+        <p>Frozen mixed vegetables work perfectly in fried rice and manchurian. They're cheaper, pre-cut, and always available. No guilt.</p>
+      </div>
+      <div class="tip-card">
+        <h4>Rice Cooker = Freedom</h4>
+        <p>Cook rice while you prep the stir-fry. Day-old fridge rice actually makes better fried rice. Cook extra on purpose.</p>
+      </div>
+      <div class="tip-card">
+        <h4>Buy in Bulk</h4>
+        <p>Soy sauce, vinegar, cornstarch, and chili sauce last months. Buy large bottles once and your per-meal cost drops significantly.</p>
+      </div>
+      <div class="tip-card">
+        <h4>One-Pan Meals</h4>
+        <p>A wok or large skillet is all you need for 90% of these recipes. Less dishes = more motivation to cook.</p>
+      </div>
+      <div class="tip-card">
+        <h4>Tofu is Your Friend</h4>
+        <p>Firm tofu is the cheapest protein option. Press it, cube it, and it absorbs all the Indo-Chinese flavors beautifully. Great alternative to chicken.</p>
+      </div>
+      <div class="tip-card">
+        <h4>Leftover Remix</h4>
+        <p>Yesterday's manchurian becomes today's manchurian fried rice. Leftover noodles become a cold noodle salad. Nothing goes to waste.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Indo-Chinese Meal Planner &mdash; Easy meals, big flavors, small budget
+</footer>
+
+<script>
+// ============== RECIPE DATA (4 WEEKS) ==============
+const weeklyPlans = [
+  // ===== WEEK 1 — Classics =====
+  [
+    {
+      day: "Monday", name: "Vegetable Fried Rice",
+      desc: "Classic Indo-Chinese fried rice loaded with veggies and scrambled egg",
+      time: "15 min", cost: "$3", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "2 cups day-old cooked rice (refrigerated overnight)", "2 eggs, beaten",
+        "1 cup mixed vegetables (carrots, beans, corn, peas — fresh or frozen)",
+        "3 spring onions, chopped (white and green parts separated)", "3 cloves garlic, minced",
+        "2 tbsp soy sauce", "1 tbsp vinegar (white or rice vinegar)",
+        "1 tsp chili sauce (Schezwan or sriracha)", "1/2 tsp black pepper", "2 tbsp vegetable oil", "Salt to taste"
+      ],
+      steps: [
+        { text: "Break up the cold rice with your hands or a fork so there are no clumps. Cold rice is key — it fries better and doesn't turn mushy.", tip: "Cook rice the night before and refrigerate. This is the #1 secret to great fried rice." },
+        { text: "Heat oil in a wok or large pan on HIGH heat until it just starts to smoke. The pan needs to be very hot for that restaurant-style sear." },
+        { text: "Add beaten eggs and scramble quickly for 30 seconds. Break into small pieces. Remove and set aside." },
+        { text: "In the same pan, add the white parts of spring onions and garlic. Stir-fry for 30 seconds until fragrant." },
+        { text: "Add the mixed vegetables. Stir-fry on high heat for 2 minutes. You want them cooked but still crunchy." },
+        { text: "Add the cold rice. Toss everything together on high heat for 2-3 minutes, pressing rice against the pan to get some char." },
+        { text: "Pour soy sauce, vinegar, and chili sauce around the edges of the pan (not directly on the rice). This lets the sauces hit the hot pan and develop deeper flavor." },
+        { text: "Add scrambled eggs back in. Toss everything together. Season with pepper and salt.", tip: "Taste before adding salt — soy sauce is already salty." },
+        { text: "Garnish with green spring onion tops. Serve immediately while it's hot and smoky." }
+      ]
+    },
+    {
+      day: "Tuesday", name: "Chilli Paneer (Dry)",
+      desc: "Crispy paneer cubes tossed in spicy Indo-Chinese sauce with peppers",
+      time: "25 min", cost: "$5", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "250g paneer, cut into 1-inch cubes", "2 tbsp cornstarch",
+        "1 large onion, cut into 1-inch squares", "1 bell pepper (any color), cut into 1-inch squares",
+        "4 cloves garlic, finely chopped", "1 inch ginger, finely chopped", "2-3 green chilies, slit",
+        "3 tbsp soy sauce", "1 tbsp vinegar", "1 tbsp chili sauce", "1 tbsp tomato ketchup",
+        "1/2 tsp sugar", "3 tbsp oil", "Spring onions for garnish", "Salt to taste"
+      ],
+      steps: [
+        { text: "Toss paneer cubes with cornstarch and a pinch of salt until evenly coated.", tip: "The cornstarch creates that crispy exterior. Don't skip it." },
+        { text: "Heat 2 tbsp oil in a pan on medium-high. Shallow fry paneer cubes until golden on all sides, about 3-4 minutes total. Remove and drain on paper towels." },
+        { text: "Mix the sauce in a small bowl: soy sauce + vinegar + chili sauce + ketchup + sugar + 2 tbsp water. Set aside.", tip: "Having the sauce premixed means you can move fast when cooking." },
+        { text: "In the same pan with 1 tbsp oil, add garlic, ginger, and green chilies. Fry for 30 seconds on high heat." },
+        { text: "Add onion squares and bell pepper. Stir-fry on HIGH heat for 2 minutes. They should be slightly charred but still crunchy." },
+        { text: "Pour in the premixed sauce. Let it bubble and reduce for 1 minute." },
+        { text: "Add the fried paneer cubes. Toss everything together for 1 minute so the paneer absorbs the sauce." },
+        { text: "Garnish with spring onion greens. Serve hot as a starter or with fried rice." }
+      ]
+    },
+    {
+      day: "Wednesday", name: "Hakka Noodles",
+      desc: "Stir-fried noodles with vegetables — the ultimate Indo-Chinese comfort food",
+      time: "18 min", cost: "$3", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "200g hakka noodles or any thin noodles (ramen works too)", "1 cup cabbage, finely shredded",
+        "1 carrot, julienned (thin matchsticks)", "1 bell pepper, thinly sliced",
+        "4 spring onions, chopped", "4 cloves garlic, minced", "2 tbsp soy sauce",
+        "1 tbsp vinegar", "1 tsp chili sauce", "1/2 tsp black pepper", "2 tbsp oil", "Salt to taste"
+      ],
+      steps: [
+        { text: "Boil noodles according to package directions. Drain, rinse under cold water, and toss with 1 tsp oil to prevent sticking.", tip: "Slightly undercook the noodles — they'll finish cooking in the wok." },
+        { text: "Heat oil in a wok on HIGH heat. Add garlic and white parts of spring onions. Fry 20 seconds." },
+        { text: "Add carrots first (they take longest), stir-fry 1 minute. Then add cabbage and bell pepper, stir-fry 2 more minutes on high heat." },
+        { text: "Add the drained noodles to the wok. Use tongs to toss and mix with the vegetables." },
+        { text: "Pour soy sauce, vinegar, and chili sauce along the edges of the wok. Toss everything together for 2 minutes.", tip: "Keep the heat HIGH and keep tossing. This is how you get that smoky 'wok hei' flavor." },
+        { text: "Season with black pepper and salt. Garnish with spring onion greens." },
+        { text: "Serve immediately. These are best eaten right away — noodles get mushy if they sit." }
+      ]
+    },
+    {
+      day: "Thursday", name: "Gobi (Cauliflower) Manchurian",
+      desc: "Crispy cauliflower florets in a tangy, spicy Indo-Chinese sauce",
+      time: "30 min", cost: "$4", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "1 small cauliflower, cut into bite-sized florets", "4 tbsp cornstarch",
+        "2 tbsp all-purpose flour (maida)", "1 large onion, finely chopped",
+        "5 cloves garlic, minced", "1 inch ginger, minced", "2 green chilies, chopped",
+        "2 tbsp soy sauce", "1 tbsp vinegar", "1 tbsp chili sauce", "1 tbsp tomato ketchup",
+        "1/2 cup water (for sauce)", "1 tsp cornstarch mixed with 2 tbsp water (slurry)",
+        "Oil for frying", "Spring onions for garnish"
+      ],
+      steps: [
+        { text: "Blanch cauliflower florets in boiling salted water for 2 minutes. Drain well and pat dry.", tip: "Drying the cauliflower is crucial — wet florets won't crisp up." },
+        { text: "Mix cornstarch, flour, a pinch of salt, and enough water to make a thick batter (like pancake batter consistency)." },
+        { text: "Dip each floret in batter. Deep fry or air-fry at 200C/400F in batches until golden and crispy, about 4-5 minutes. Set aside.", tip: "For a healthier version, air-fry at 400F for 12-15 minutes, flipping halfway." },
+        { text: "For the sauce: heat 1 tbsp oil. Add garlic, ginger, and green chilies. Fry 30 seconds." },
+        { text: "Add chopped onion. Cook on high for 2 minutes until edges start to brown." },
+        { text: "Add soy sauce, vinegar, chili sauce, ketchup, and 1/2 cup water. Bring to a boil." },
+        { text: "Add the cornstarch slurry. Stir until sauce thickens and becomes glossy, about 1 minute." },
+        { text: "Toss in the fried cauliflower florets. Coat them well with the sauce." },
+        { text: "Garnish with spring onions. Serve as a side with fried rice or hakka noodles." }
+      ]
+    },
+    {
+      day: "Friday", name: "Schezwan Egg Fried Rice",
+      desc: "Fiery, bold fried rice with schezwan paste — a step up from regular fried rice",
+      time: "15 min", cost: "$3.50", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "2 cups day-old cooked rice", "3 eggs", "2-3 tbsp schezwan sauce/paste (store-bought is fine)",
+        "1 cup mixed vegetables (cabbage, carrots, beans)", "3 spring onions, chopped",
+        "3 cloves garlic, minced", "1 tbsp soy sauce", "1 tsp vinegar", "2 tbsp oil", "Salt and pepper to taste"
+      ],
+      steps: [
+        { text: "Break up the cold rice. Make sure there are no clumps." },
+        { text: "Heat oil in a wok on HIGH. Scramble 2 eggs, break into bits, and remove." },
+        { text: "In the same wok, add garlic and white spring onion parts. Fry 20 seconds." },
+        { text: "Add vegetables. Stir-fry 2 minutes on high heat." },
+        { text: "Add schezwan sauce/paste. Stir-fry with the vegetables for 30 seconds so the paste cooks and releases its flavors.", tip: "Adjust schezwan paste to your heat preference. Start with 2 tbsp and add more." },
+        { text: "Add rice. Toss on high heat for 2-3 minutes." },
+        { text: "Add soy sauce and vinegar along the edges. Mix well." },
+        { text: "Make a well in the center, crack the remaining egg directly in, scramble it as it cooks, then mix into the rice.", tip: "This gives you two textures of egg — bits and a silky coating." },
+        { text: "Add back the first batch of scrambled eggs. Season with salt and pepper." },
+        { text: "Garnish with spring onion greens. Serve hot." }
+      ]
+    },
+    {
+      day: "Saturday", name: "Chicken / Tofu Manchow Soup",
+      desc: "Thick, spicy soup topped with crispy noodles — a full meal in a bowl",
+      time: "25 min", cost: "$4.50", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "200g chicken breast (or firm tofu), finely shredded", "1 cup cabbage, finely shredded",
+        "1 carrot, finely chopped", "3 spring onions, chopped", "4 cloves garlic, minced",
+        "1 inch ginger, minced", "2 tbsp soy sauce", "1 tbsp vinegar", "1 tsp chili sauce",
+        "1/2 tsp white pepper", "2 tbsp cornstarch mixed with 4 tbsp water (slurry)",
+        "4 cups water or stock", "1 tbsp oil", "Handful of fried noodles for topping (buy or fry your own)", "Salt to taste"
+      ],
+      steps: [
+        { text: "If using chicken: marinate shredded chicken with 1 tsp soy sauce, 1 tsp cornstarch, and a pinch of pepper for 10 minutes. If using tofu, cube it and pan-fry until golden." },
+        { text: "Heat oil in a pot. Add garlic, ginger, and white spring onion parts. Fry 30 seconds." },
+        { text: "Add the chicken/tofu and cook for 2-3 minutes until chicken turns white." },
+        { text: "Add cabbage and carrots. Stir-fry 1 minute." },
+        { text: "Pour in 4 cups of water (or stock for richer flavor). Bring to a boil." },
+        { text: "Add soy sauce, vinegar, chili sauce, and white pepper. Simmer 5 minutes." },
+        { text: "Give the cornstarch slurry a stir (it settles), then pour it into the soup while stirring constantly. The soup will thicken immediately.", tip: "Add the slurry slowly — you want a thick but still soupy consistency, not a paste." },
+        { text: "Taste and adjust salt, pepper, and chili." },
+        { text: "Ladle into bowls. Top with a generous handful of crispy fried noodles and spring onion greens." },
+        { text: "Serve immediately — the noodles soften quickly, so eat while they're crunchy." }
+      ]
+    },
+    {
+      day: "Sunday", name: "Chilli Garlic Noodles + Spring Rolls",
+      desc: "Weekend special: spicy garlic noodles with easy pan-fried spring rolls",
+      time: "35 min", cost: "$5", difficulty: "Medium", servings: 2, tags: [],
+      ingredients: [
+        "--- FOR NOODLES ---", "200g noodles", "6 cloves garlic, finely chopped",
+        "2 dried red chilies, broken (or 1 tsp chili flakes)", "2 tbsp soy sauce",
+        "1 tbsp chili sauce", "1 tbsp vinegar", "1 tsp sugar", "1 cup shredded cabbage",
+        "1 carrot, julienned", "Spring onions", "2 tbsp oil",
+        "--- FOR SPRING ROLLS ---", "8 spring roll wrappers (frozen section)",
+        "1 cup cabbage, finely shredded", "1 carrot, grated", "1/2 cup bean sprouts (optional)",
+        "2 cloves garlic, minced", "1 tbsp soy sauce", "1 tsp vinegar", "Salt and pepper",
+        "Oil for pan-frying", "Cornstarch paste (1 tbsp cornstarch + 1 tbsp water) for sealing"
+      ],
+      steps: [
+        { text: "START WITH SPRING ROLLS. Heat 1 tsp oil, stir-fry garlic 15 seconds, add cabbage, carrot, and bean sprouts. Cook 2 minutes on high. Season with soy sauce, vinegar, salt, pepper. Let cool slightly.", tip: "The filling must be cooled before wrapping or the wrappers will tear." },
+        { text: "Place a wrapper diamond-wise. Put 2 tbsp filling near the bottom corner. Fold bottom corner up, fold in the sides, roll tightly, and seal the top flap with cornstarch paste." },
+        { text: "Pan-fry spring rolls in 2 tbsp oil on medium heat, turning every 2 minutes until golden and crispy all over (about 6-8 minutes total). Set aside." },
+        { text: "NOW THE NOODLES. Boil noodles per package directions. Drain, rinse with cold water, toss with 1 tsp oil." },
+        { text: "Heat 2 tbsp oil in a wok on HIGH. Add the generous amount of garlic and dried red chilies. Fry for 30-40 seconds until garlic is golden (not burnt!).", tip: "Watch the garlic like a hawk — it goes from golden to burnt in seconds." },
+        { text: "Add cabbage and carrot. Stir-fry 2 minutes." },
+        { text: "Add noodles. Pour soy sauce, chili sauce, vinegar, and sugar along the edges. Toss aggressively on high heat for 2 minutes." },
+        { text: "Plate the noodles, arrange spring rolls on the side, garnish with spring onions." },
+        { text: "Enjoy your weekend feast! You've earned it." }
+      ]
+    }
+  ],
+
+  // ===== WEEK 2 — Street Food Favorites =====
+  [
+    {
+      day: "Monday", name: "Chicken / Paneer 65",
+      desc: "Spicy, crispy bites inspired by the iconic South-Indian-meets-Chinese dish",
+      time: "25 min", cost: "$4.50", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "250g boneless chicken (or paneer), cubed", "2 tbsp cornstarch", "1 tbsp rice flour",
+        "1 egg, beaten", "1 tsp red chili powder", "1/2 tsp turmeric",
+        "1 tbsp ginger-garlic paste", "2 tbsp soy sauce", "1 tbsp chili sauce",
+        "1 sprig curry leaves (10-12 leaves)", "2-3 dried red chilies",
+        "3 cloves garlic, sliced", "1 tbsp yogurt", "Oil for frying", "Salt to taste"
+      ],
+      steps: [
+        { text: "Marinate chicken/paneer with yogurt, ginger-garlic paste, chili powder, turmeric, soy sauce, and salt for 15 minutes (or overnight for best results).", tip: "For paneer, skip the yogurt — just coat with the dry spices and cornstarch." },
+        { text: "Mix cornstarch and rice flour. Dip each marinated piece in beaten egg, then coat with the flour mix." },
+        { text: "Deep fry or air-fry at 200C/400F until golden and crispy, about 5-6 minutes. Drain on paper towels." },
+        { text: "In a separate pan, heat 1 tbsp oil. Add sliced garlic, dried red chilies, and curry leaves. Fry 30 seconds until fragrant." },
+        { text: "Add chili sauce and a splash of soy sauce. Toss in the fried pieces and stir-fry 1 minute." },
+        { text: "Serve immediately as a snack or with steamed rice." }
+      ]
+    },
+    {
+      day: "Tuesday", name: "Egg Drop Soup with Corn",
+      desc: "Silky, warming soup with ribbons of egg and sweet corn — ready in 15 minutes",
+      time: "15 min", cost: "$2.50", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "1 can creamed corn (or 1 cup fresh corn blended roughly)", "2 eggs, beaten",
+        "3 cups water or chicken stock", "2 tbsp soy sauce", "1 tbsp vinegar",
+        "1/2 tsp white pepper", "2 tbsp cornstarch mixed with 3 tbsp water (slurry)",
+        "2 spring onions, chopped", "1 tsp sesame oil", "Salt to taste"
+      ],
+      steps: [
+        { text: "Bring water or stock to a boil in a pot. Add the creamed corn and stir well." },
+        { text: "Add soy sauce, vinegar, and white pepper. Simmer 3 minutes." },
+        { text: "Stir in the cornstarch slurry. The soup will thicken within 30 seconds.", tip: "Stir constantly while adding slurry to prevent lumps." },
+        { text: "Reduce heat to low. Slowly pour beaten eggs in a thin stream while stirring the soup gently in one direction. The eggs will form silky ribbons." },
+        { text: "Drizzle sesame oil, garnish with spring onions. Serve hot with chili sauce on the side." }
+      ]
+    },
+    {
+      day: "Wednesday", name: "Schezwan Noodles",
+      desc: "Bold, fiery noodles tossed in homemade schezwan sauce with crunchy veggies",
+      time: "20 min", cost: "$3.50", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "200g noodles", "3 tbsp schezwan sauce", "1 cup cabbage, shredded",
+        "1 carrot, julienned", "1 bell pepper, sliced", "4 spring onions, chopped",
+        "4 cloves garlic, minced", "1 tbsp soy sauce", "1 tsp vinegar",
+        "1/2 tsp sugar", "2 tbsp oil", "Salt to taste"
+      ],
+      steps: [
+        { text: "Boil noodles until just al dente. Drain, rinse under cold water, and toss with a little oil." },
+        { text: "Heat oil in a wok on HIGH. Add garlic and white spring onion parts. Fry 20 seconds." },
+        { text: "Add all the vegetables. Stir-fry 2-3 minutes on high heat — keep them crunchy." },
+        { text: "Add schezwan sauce to the vegetables and stir-fry 30 seconds to cook the paste.", tip: "Cooking the paste in oil removes the raw taste and deepens the flavor." },
+        { text: "Add noodles, soy sauce, vinegar, and sugar. Toss aggressively for 2 minutes on high heat." },
+        { text: "Garnish with spring onion greens. Serve hot." }
+      ]
+    },
+    {
+      day: "Thursday", name: "Crispy Honey Chilli Potatoes",
+      desc: "Addictive crispy potato fingers glazed in sweet-spicy honey chili sauce",
+      time: "25 min", cost: "$3", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "3 medium potatoes, cut into finger-sized strips", "3 tbsp cornstarch",
+        "1 tbsp all-purpose flour", "1 bell pepper, diced", "1 onion, diced",
+        "4 cloves garlic, minced", "2 tbsp honey (or maple syrup)",
+        "2 tbsp soy sauce", "1 tbsp chili sauce", "1 tbsp vinegar",
+        "1 tbsp tomato ketchup", "Oil for frying", "Spring onions for garnish", "Salt to taste"
+      ],
+      steps: [
+        { text: "Toss potato strips with cornstarch, flour, and a pinch of salt until well coated." },
+        { text: "Deep fry or air-fry at 200C/400F until golden and crispy, about 5-7 minutes. Drain and set aside.", tip: "Double frying makes them extra crispy — fry once at lower heat, rest 5 min, then fry again on high." },
+        { text: "Mix the sauce: honey + soy sauce + chili sauce + vinegar + ketchup in a bowl." },
+        { text: "Heat 1 tbsp oil. Add garlic, stir-fry 20 seconds. Add onion and bell pepper, cook 1 minute." },
+        { text: "Pour in the sauce mixture. Let it bubble and become sticky, about 1 minute." },
+        { text: "Toss in the crispy potatoes. Coat them quickly — don't let them sit in the sauce too long or they'll soften." },
+        { text: "Garnish with spring onions. Serve immediately while crunchy." }
+      ]
+    },
+    {
+      day: "Friday", name: "Triple Rice (Schezwan + Fried + Steamed)",
+      desc: "Restaurant-style triple rice platter — three flavors of rice on one plate",
+      time: "20 min", cost: "$4", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "3 cups day-old cooked rice (divided into 3 portions)", "2 eggs",
+        "2 tbsp schezwan sauce", "2 tbsp soy sauce", "1 tbsp vinegar",
+        "1 cup mixed vegetables, finely diced", "4 spring onions, chopped",
+        "4 cloves garlic, minced", "1 tsp chili sauce", "3 tbsp oil", "Salt and pepper to taste"
+      ],
+      steps: [
+        { text: "PORTION 1 — Steamed rice: Keep 1 cup rice plain. Season with a pinch of salt and a drop of sesame oil if desired." },
+        { text: "PORTION 2 — Fried rice: Heat 1 tbsp oil in a wok. Scramble 1 egg, add garlic, half the vegetables, and 1 cup rice. Season with 1 tbsp soy sauce and vinegar." },
+        { text: "PORTION 3 — Schezwan rice: Heat 1 tbsp oil. Add garlic, remaining vegetables, and 1 cup rice. Add schezwan sauce, chili sauce, and remaining soy sauce. Toss on high heat.", tip: "Make the schezwan rice last — it's the most flavorful and should be served hottest." },
+        { text: "Arrange all three portions side by side on a plate. Garnish with spring onions." },
+        { text: "Serve with any leftover gravy or a side of manchurian." }
+      ]
+    },
+    {
+      day: "Saturday", name: "Vegetable Manchurian Gravy",
+      desc: "Soft veggie balls swimming in a glossy, tangy brown sauce — the king of Indo-Chinese",
+      time: "30 min", cost: "$3.50", difficulty: "Medium", servings: 2, tags: ["cost"],
+      ingredients: [
+        "1 cup cabbage, finely grated", "1 carrot, finely grated", "2 tbsp corn kernels",
+        "3 tbsp cornstarch", "2 tbsp all-purpose flour", "1 large onion, finely chopped",
+        "5 cloves garlic, minced", "1 inch ginger, minced", "2 green chilies, chopped",
+        "3 tbsp soy sauce", "1 tbsp vinegar", "1 tbsp chili sauce", "1 tbsp tomato ketchup",
+        "1 cup water", "1 tsp cornstarch slurry (1 tsp cornstarch + 2 tbsp water)",
+        "Oil for frying", "Spring onions for garnish"
+      ],
+      steps: [
+        { text: "Squeeze all moisture out of the grated cabbage and carrot using a clean kitchen towel. This is essential.", tip: "If the mixture is wet, the balls will fall apart while frying." },
+        { text: "Mix the squeezed vegetables with corn, cornstarch, flour, and salt. Form into small tight balls (about 1 inch)." },
+        { text: "Deep fry the balls in batches until golden brown, about 3-4 minutes. Drain and set aside." },
+        { text: "For the sauce: heat 1 tbsp oil. Add garlic, ginger, and green chilies. Fry 30 seconds." },
+        { text: "Add chopped onion. Cook on high 2 minutes." },
+        { text: "Add soy sauce, vinegar, chili sauce, ketchup, and 1 cup water. Bring to a boil." },
+        { text: "Add cornstarch slurry and stir until the sauce thickens and turns glossy." },
+        { text: "Add the fried veg balls. Let them soak in the sauce for 2 minutes — they'll soften slightly and absorb flavor." },
+        { text: "Garnish with spring onions. Serve over steamed rice." }
+      ]
+    },
+    {
+      day: "Sunday", name: "Loaded Fried Rice Bowl",
+      desc: "Weekend bowl: fried rice topped with manchurian, chili sauce, and a fried egg",
+      time: "25 min", cost: "$4.50", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "2 cups day-old rice", "2 eggs", "1 cup mixed vegetables",
+        "Leftover manchurian balls (or make fresh)", "3 spring onions, chopped",
+        "3 cloves garlic, minced", "2 tbsp soy sauce", "1 tbsp vinegar",
+        "1 tbsp chili sauce", "1 tbsp schezwan sauce", "2 tbsp oil", "Salt and pepper to taste"
+      ],
+      steps: [
+        { text: "Make fried rice: heat oil, scramble 1 egg, add garlic, vegetables, and rice. Season with soy sauce and vinegar." },
+        { text: "If you have leftover manchurian, reheat it. Otherwise, make a quick batch of veg manchurian." },
+        { text: "Fry remaining egg sunny-side-up until the edges are crispy but yolk is still runny." },
+        { text: "Assemble the bowl: fried rice on the bottom, manchurian on one side, fried egg on top." },
+        { text: "Drizzle with schezwan sauce and chili sauce. Garnish with spring onions." },
+        { text: "Mix everything together as you eat. The runny egg yolk makes it extra rich." }
+      ]
+    }
+  ],
+
+  // ===== WEEK 3 — Comfort Bowls =====
+  [
+    {
+      day: "Monday", name: "Sweet Corn Chicken / Veggie Soup",
+      desc: "Restaurant-style thick and comforting soup — perfect for a light Monday dinner",
+      time: "15 min", cost: "$3", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "1 cup corn kernels (fresh, frozen, or canned)", "150g chicken breast, shredded (or skip for veg)",
+        "1 egg, beaten", "3 cups water or stock", "2 tbsp soy sauce",
+        "1 tbsp vinegar", "1/2 tsp white pepper", "2 tbsp cornstarch mixed with 3 tbsp water",
+        "2 spring onions, chopped", "1 tsp sesame oil", "Salt to taste"
+      ],
+      steps: [
+        { text: "Blend half the corn to a rough paste. Keep the other half whole for texture." },
+        { text: "Bring water/stock to a boil. Add corn paste, whole corn, and shredded chicken. Simmer 5 minutes." },
+        { text: "Add soy sauce, vinegar, white pepper. Stir in cornstarch slurry until thickened." },
+        { text: "Slowly drizzle beaten egg while stirring gently — this creates the silky egg ribbons.", tip: "Pour the egg in the thinnest stream possible for the best ribbons." },
+        { text: "Finish with sesame oil and spring onions. Serve hot with chili oil on the side." }
+      ]
+    },
+    {
+      day: "Tuesday", name: "Paneer / Chicken Chilli Garlic Fried Rice",
+      desc: "Aromatic garlic fried rice topped with spicy chilli paneer or chicken",
+      time: "20 min", cost: "$5", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "2 cups day-old rice", "200g paneer or chicken, cubed", "2 tbsp cornstarch",
+        "8 cloves garlic, minced (yes, 8!)", "1 onion, diced", "1 bell pepper, diced",
+        "2 green chilies, sliced", "2 tbsp soy sauce", "1 tbsp chili sauce",
+        "1 tbsp vinegar", "1/2 tsp sugar", "3 tbsp oil", "Spring onions for garnish"
+      ],
+      steps: [
+        { text: "Coat paneer/chicken with cornstarch and salt. Pan-fry until golden on all sides. Set aside." },
+        { text: "In the same pan, heat 1 tbsp oil. Add half the garlic and fry until golden. Add rice, 1 tbsp soy sauce. Toss 2 minutes. Set aside on plate." },
+        { text: "Heat remaining oil. Add rest of garlic, green chilies. Fry 20 seconds." },
+        { text: "Add onion and bell pepper. Stir-fry 2 minutes on HIGH." },
+        { text: "Add remaining soy sauce, chili sauce, vinegar, and sugar. Toss with the fried paneer/chicken.", tip: "The garlic fried rice + chilli topping combo is better than having them mixed together." },
+        { text: "Serve the chilli paneer/chicken over the garlic fried rice. Garnish with spring onions." }
+      ]
+    },
+    {
+      day: "Wednesday", name: "Chow Mein",
+      desc: "Saucy, slightly sweet stir-fried noodles — different from hakka noodles and just as good",
+      time: "20 min", cost: "$3.50", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "200g noodles", "1 cup cabbage, shredded", "1 carrot, julienned",
+        "1 cup bean sprouts (optional)", "3 spring onions, chopped",
+        "3 cloves garlic, minced", "1 tbsp oyster sauce (or extra soy sauce)",
+        "2 tbsp soy sauce", "1 tbsp dark soy sauce (for color)",
+        "1 tsp sugar", "1 tbsp sesame oil", "2 tbsp oil"
+      ],
+      steps: [
+        { text: "Boil noodles al dente. Drain and toss with a little sesame oil." },
+        { text: "Mix sauce: oyster sauce + soy sauce + dark soy sauce + sugar + 2 tbsp water." },
+        { text: "Heat oil in a wok on HIGH. Add garlic, stir-fry 15 seconds." },
+        { text: "Add cabbage, carrot, and bean sprouts. Stir-fry 2 minutes." },
+        { text: "Add noodles and pour the sauce over them. Toss vigorously for 2 minutes.", tip: "Dark soy sauce adds color, not saltiness. It's what gives chow mein that deep brown look." },
+        { text: "Garnish with spring onions. Serve immediately." }
+      ]
+    },
+    {
+      day: "Thursday", name: "Hot & Sour Soup",
+      desc: "The perfect balance of spicy and tangy — warming, thick, and deeply satisfying",
+      time: "20 min", cost: "$3", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "1 cup mixed mushrooms, sliced (button or shiitake)", "1/2 cup tofu, cubed small",
+        "1 carrot, finely julienned", "1/2 cup bamboo shoots, sliced (canned is fine)",
+        "1 egg, beaten", "4 cups water or stock", "3 tbsp soy sauce",
+        "2 tbsp vinegar (or more to taste)", "1 tsp white pepper (or more to taste)",
+        "1 tbsp chili sauce", "3 tbsp cornstarch mixed with 4 tbsp water",
+        "1 tsp sesame oil", "2 spring onions, chopped"
+      ],
+      steps: [
+        { text: "Bring water/stock to a boil. Add mushrooms, carrot, bamboo shoots, and tofu. Simmer 5 minutes." },
+        { text: "Add soy sauce, vinegar, white pepper, and chili sauce. Taste and adjust — it should be noticeably sour AND spicy.", tip: "This soup's magic is in the balance. Add vinegar and pepper gradually until it hits both notes." },
+        { text: "Stir in cornstarch slurry. The soup will thicken quickly." },
+        { text: "Drizzle beaten egg in a thin stream while stirring gently." },
+        { text: "Finish with sesame oil. Ladle into bowls and garnish with spring onions." },
+        { text: "Serve with extra vinegar and chili oil on the table for people to adjust." }
+      ]
+    },
+    {
+      day: "Friday", name: "Mushroom Fried Rice",
+      desc: "Earthy, umami-packed fried rice with caramelized mushrooms — a vegetarian showstopper",
+      time: "15 min", cost: "$3.50", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "2 cups day-old rice", "2 cups mixed mushrooms, sliced", "2 eggs",
+        "4 cloves garlic, minced", "3 spring onions, chopped",
+        "2 tbsp soy sauce", "1 tbsp dark soy sauce", "1 tbsp oyster sauce (optional)",
+        "1/2 tsp black pepper", "2 tbsp butter or oil"
+      ],
+      steps: [
+        { text: "Heat 1 tbsp butter in a wok on HIGH. Add mushrooms in a single layer — don't crowd them. Let them sear without stirring for 2 minutes.", tip: "Mushrooms release water. High heat and no stirring lets them brown instead of steam." },
+        { text: "Once browned, add garlic. Stir-fry 30 seconds. Remove mushrooms and set aside." },
+        { text: "Add remaining butter. Scramble eggs, break into bits, remove." },
+        { text: "Add rice to the wok. Press against the hot surface. Toss for 2 minutes." },
+        { text: "Add soy sauce, dark soy sauce, and oyster sauce along the edges." },
+        { text: "Return mushrooms and eggs. Toss everything together. Season with pepper." },
+        { text: "Garnish with spring onions. Serve hot." }
+      ]
+    },
+    {
+      day: "Saturday", name: "Chilli Chicken (Gravy)",
+      desc: "Tender chicken in a rich, spicy gravy — the crown jewel of Indo-Chinese cooking",
+      time: "30 min", cost: "$5", difficulty: "Medium", servings: 2, tags: [],
+      ingredients: [
+        "300g boneless chicken, cubed", "3 tbsp cornstarch", "1 egg, beaten",
+        "2 onions, cut into squares", "2 bell peppers, cut into squares",
+        "6 cloves garlic, minced", "1 inch ginger, minced", "3-4 green chilies, slit",
+        "3 tbsp soy sauce", "1 tbsp vinegar", "2 tbsp chili sauce", "1 tbsp tomato ketchup",
+        "1/2 tsp sugar", "1/2 cup water", "1 tsp cornstarch slurry",
+        "Oil for frying", "Spring onions for garnish"
+      ],
+      steps: [
+        { text: "Marinate chicken with soy sauce (1 tbsp), salt, and pepper for 10 minutes." },
+        { text: "Coat marinated chicken in beaten egg, then cornstarch. Deep fry until golden and crispy. Set aside." },
+        { text: "Heat 2 tbsp oil. Add garlic, ginger, and green chilies. Fry 30 seconds." },
+        { text: "Add onions and bell peppers. Stir-fry on HIGH for 2 minutes." },
+        { text: "Add soy sauce, vinegar, chili sauce, ketchup, sugar, and water. Bring to a boil." },
+        { text: "Add cornstarch slurry to thicken the gravy slightly." },
+        { text: "Toss in the fried chicken. Let it simmer in the gravy for 2 minutes.", tip: "Don't let it sit too long — the chicken should stay crispy on the outside while absorbing some gravy." },
+        { text: "Garnish with spring onions. Serve with steamed rice or fried rice." }
+      ]
+    },
+    {
+      day: "Sunday", name: "Dan Dan Noodles (Indo-Chinese Style)",
+      desc: "Creamy, nutty, spicy noodles — a weekend treat that's surprisingly easy",
+      time: "25 min", cost: "$4", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "200g noodles", "3 tbsp peanut butter (smooth)", "2 tbsp soy sauce",
+        "1 tbsp chili sauce or chili oil", "1 tbsp vinegar", "1 tsp sugar",
+        "1 tsp sesame oil", "3 cloves garlic, minced", "1 inch ginger, minced",
+        "200g chicken mince (or crumbled tofu)", "1 cup bok choy or spinach",
+        "3 spring onions, chopped", "Crushed peanuts for topping", "2 tbsp oil"
+      ],
+      steps: [
+        { text: "Cook noodles al dente. Drain and set aside." },
+        { text: "Make the sauce: whisk peanut butter + soy sauce + chili sauce + vinegar + sugar + sesame oil + 3 tbsp warm water until smooth.", tip: "The warm water helps the peanut butter dissolve into a silky sauce." },
+        { text: "Heat oil in a wok. Add garlic and ginger, fry 20 seconds." },
+        { text: "Add chicken mince (or crumbled tofu). Stir-fry until cooked through, about 3-4 minutes. Break up any clumps." },
+        { text: "Add bok choy/spinach. Cook 1 minute until wilted." },
+        { text: "Add noodles and pour the peanut sauce over everything. Toss well for 1 minute." },
+        { text: "Serve topped with crushed peanuts, spring onions, and extra chili oil if desired." }
+      ]
+    }
+  ],
+
+  // ===== WEEK 4 — Spice It Up =====
+  [
+    {
+      day: "Monday", name: "Dragon Chicken / Paneer",
+      desc: "Fiery, tongue-tingling bites in a bold red dragon sauce — not for the faint-hearted",
+      time: "25 min", cost: "$5", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "250g boneless chicken or paneer, cubed", "3 tbsp cornstarch", "1 egg",
+        "6 cloves garlic, sliced thin", "1 inch ginger, julienned",
+        "6-8 dried red chilies, broken", "1 tbsp Sichuan peppercorns (optional)",
+        "1 onion, sliced thin", "3 tbsp soy sauce", "2 tbsp chili sauce",
+        "1 tbsp vinegar", "1 tsp sugar", "1 tsp sesame oil",
+        "Oil for frying", "Spring onions for garnish"
+      ],
+      steps: [
+        { text: "Coat chicken/paneer with egg and cornstarch. Deep fry until crispy and golden. Set aside." },
+        { text: "Heat 2 tbsp oil in a wok on HIGH. Add dried red chilies and Sichuan peppercorns. Fry 20 seconds until fragrant and slightly darkened.", tip: "The dried chilies are mainly for aroma and drama — the real heat comes from the chili sauce." },
+        { text: "Add sliced garlic and ginger. Stir-fry 20 seconds." },
+        { text: "Add onion slices. Cook 1 minute on high heat." },
+        { text: "Add soy sauce, chili sauce, vinegar, sugar, and 2 tbsp water. Let it bubble 30 seconds." },
+        { text: "Toss in the fried chicken/paneer. Coat everything in the dragon sauce." },
+        { text: "Finish with sesame oil and spring onions. Serve hot as a starter or over rice." }
+      ]
+    },
+    {
+      day: "Tuesday", name: "Egg Chow Fun (Flat Rice Noodles)",
+      desc: "Wide, silky rice noodles stir-fried with egg and soy — simple but deeply satisfying",
+      time: "15 min", cost: "$3", difficulty: "Super Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "300g fresh flat rice noodles (or soak dried ones per package)", "3 eggs, beaten",
+        "1 cup bean sprouts", "4 spring onions, cut into 2-inch pieces",
+        "3 tbsp soy sauce", "1 tbsp dark soy sauce", "1 tsp sugar",
+        "1/2 tsp white pepper", "3 tbsp oil"
+      ],
+      steps: [
+        { text: "Gently separate the rice noodles with your hands. If using dried, soak in warm water until pliable.", tip: "Handle fresh rice noodles gently — they break easily." },
+        { text: "Heat 2 tbsp oil in a wok on HIGH until smoking. Add noodles and let them sear undisturbed for 1 minute." },
+        { text: "Add soy sauce and dark soy sauce. Toss gently for 1 minute." },
+        { text: "Push noodles to one side. Add 1 tbsp oil and pour in beaten eggs. Let them set slightly, then fold into the noodles." },
+        { text: "Add bean sprouts and spring onions. Toss for 30 seconds — they should stay crunchy." },
+        { text: "Season with sugar and white pepper. Serve immediately." }
+      ]
+    },
+    {
+      day: "Wednesday", name: "Kung Pao Vegetables / Chicken",
+      desc: "Sweet, sour, and spicy stir-fry with roasted peanuts — a timeless classic",
+      time: "20 min", cost: "$4", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "200g chicken cubed (or 2 cups mixed vegetables: broccoli, zucchini, baby corn)",
+        "1/3 cup roasted peanuts", "6-8 dried red chilies",
+        "4 cloves garlic, minced", "1 inch ginger, minced",
+        "1 bell pepper, cubed", "1 onion, cubed",
+        "--- KUNG PAO SAUCE ---",
+        "2 tbsp soy sauce", "1 tbsp vinegar", "1 tbsp chili sauce",
+        "1 tbsp hoisin sauce (or 1 tsp sugar + 1 tsp soy sauce)",
+        "1 tsp cornstarch mixed with 2 tbsp water", "2 tbsp oil"
+      ],
+      steps: [
+        { text: "Mix all Kung Pao sauce ingredients in a bowl and set aside." },
+        { text: "If using chicken, stir-fry in 1 tbsp oil until cooked through, 3-4 minutes. Set aside." },
+        { text: "Heat remaining oil on HIGH. Add dried red chilies and fry 15 seconds until they darken." },
+        { text: "Add garlic and ginger. Fry 20 seconds." },
+        { text: "Add onion, bell pepper, and vegetables. Stir-fry 2-3 minutes." },
+        { text: "Pour in the Kung Pao sauce. Let it thicken for 30 seconds." },
+        { text: "Add back chicken (if using) and roasted peanuts. Toss everything together.", tip: "Add peanuts last — you want them to stay crunchy, not soggy." },
+        { text: "Serve over steamed rice." }
+      ]
+    },
+    {
+      day: "Thursday", name: "Manchurian Fried Rice",
+      desc: "Two classics become one — manchurian sauce mixed right into the fried rice",
+      time: "20 min", cost: "$3.50", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "2 cups day-old rice", "1 cup cabbage, finely grated",
+        "1 carrot, finely grated", "2 tbsp cornstarch",
+        "2 eggs", "4 cloves garlic, minced", "1 inch ginger, minced",
+        "2 tbsp soy sauce", "1 tbsp chili sauce", "1 tbsp vinegar",
+        "1 tbsp tomato ketchup", "3 spring onions, chopped", "3 tbsp oil"
+      ],
+      steps: [
+        { text: "Squeeze moisture from grated cabbage and carrot. Mix with cornstarch and salt. Form tiny balls (marble-sized)." },
+        { text: "Deep fry the mini manchurian balls until golden, about 2-3 minutes. Set aside.", tip: "Make them smaller than usual — they'll be mixed into rice, so bite-sized is perfect." },
+        { text: "Heat oil in a wok. Scramble eggs, break into bits, remove." },
+        { text: "Add garlic, ginger, and spring onion whites. Fry 20 seconds." },
+        { text: "Add rice. Toss on high heat for 2 minutes." },
+        { text: "Add soy sauce, chili sauce, vinegar, and ketchup. Mix well." },
+        { text: "Add the manchurian balls and scrambled egg. Toss gently — you don't want to break the balls." },
+        { text: "Garnish with spring onions. Serve hot." }
+      ]
+    },
+    {
+      day: "Friday", name: "Spicy Garlic Tofu with Steamed Rice",
+      desc: "Crispy tofu in an intense garlic-chili sauce — plant-based and packed with flavor",
+      time: "20 min", cost: "$3", difficulty: "Easy", servings: 2, tags: ["easy", "cost"],
+      ingredients: [
+        "300g firm tofu, pressed and cubed", "3 tbsp cornstarch",
+        "8 cloves garlic, minced", "4-5 dried red chilies",
+        "1 onion, sliced", "1 bell pepper, sliced",
+        "2 tbsp soy sauce", "1 tbsp dark soy sauce", "1 tbsp chili sauce",
+        "1 tbsp vinegar", "1 tsp sugar", "1 tsp sesame oil",
+        "2 tbsp oil", "Spring onions for garnish", "Steamed rice to serve"
+      ],
+      steps: [
+        { text: "Press tofu for 15 minutes to remove excess water. Cut into cubes and coat with cornstarch.", tip: "Pressing tofu is non-negotiable — skip it and you'll get soggy cubes instead of crispy ones." },
+        { text: "Pan-fry tofu in 1 tbsp oil until golden and crispy on all sides, about 5-6 minutes. Set aside." },
+        { text: "Heat remaining oil on HIGH. Add dried chilies and all the garlic. Fry 30 seconds." },
+        { text: "Add onion and bell pepper. Stir-fry 2 minutes." },
+        { text: "Add soy sauce, dark soy sauce, chili sauce, vinegar, sugar, and 2 tbsp water. Bubble 30 seconds." },
+        { text: "Add the crispy tofu. Toss gently to coat. Finish with sesame oil." },
+        { text: "Garnish with spring onions. Serve over steamed rice." }
+      ]
+    },
+    {
+      day: "Saturday", name: "Indo-Chinese Thali Bowl",
+      desc: "A little bit of everything — fried rice, manchurian, chilli paneer, and soup",
+      time: "35 min", cost: "$6", difficulty: "Medium", servings: 2, tags: [],
+      ingredients: [
+        "--- FRIED RICE ---", "2 cups day-old rice", "1 egg", "1 cup mixed vegetables",
+        "2 tbsp soy sauce", "1 tbsp vinegar", "2 tbsp oil",
+        "--- MINI MANCHURIAN ---", "1 cup grated vegetables", "2 tbsp cornstarch", "Oil for frying",
+        "--- QUICK CHILLI PANEER ---", "150g paneer, cubed", "1 tbsp cornstarch",
+        "1 tbsp soy sauce", "1 tbsp chili sauce",
+        "--- QUICK SOUP ---", "2 cups water", "1 tbsp soy sauce", "1 egg",
+        "1 tbsp cornstarch slurry", "Spring onions"
+      ],
+      steps: [
+        { text: "Start with the manchurian balls: squeeze vegetables dry, mix with cornstarch, form balls, and fry. Set aside." },
+        { text: "Make quick fried rice: scramble egg, add veggies and rice, season with soy sauce and vinegar." },
+        { text: "Quick chilli paneer: cornstarch-coat paneer, pan-fry, toss with soy and chili sauce." },
+        { text: "Quick soup: boil water, add soy sauce, thicken with cornstarch slurry, drizzle in beaten egg." },
+        { text: "Arrange everything in a large bowl or thali plate: rice in the center, manchurian and chilli paneer on sides, soup in a small bowl.", tip: "This is a great way to use up leftover ingredients from the week." },
+        { text: "Garnish everything with spring onions. Enjoy your Indo-Chinese feast!" }
+      ]
+    },
+    {
+      day: "Sunday", name: "Crispy Chilli Baby Corn + Sesame Noodles",
+      desc: "Crunchy battered baby corn with nutty sesame noodles — the ultimate weekend combo",
+      time: "30 min", cost: "$4.50", difficulty: "Easy", servings: 2, tags: ["easy"],
+      ingredients: [
+        "--- FOR CHILLI BABY CORN ---", "200g baby corn, halved lengthwise",
+        "3 tbsp cornstarch", "1 tbsp all-purpose flour", "1 onion, sliced",
+        "1 bell pepper, sliced", "4 cloves garlic, minced", "2 green chilies, slit",
+        "2 tbsp soy sauce", "1 tbsp chili sauce", "1 tbsp vinegar", "1/2 tsp sugar",
+        "Oil for frying",
+        "--- FOR SESAME NOODLES ---", "200g noodles", "2 tbsp sesame oil",
+        "2 tbsp soy sauce", "1 tbsp peanut butter", "1 tbsp honey or sugar",
+        "1 tbsp chili oil or sriracha", "1 tbsp vinegar", "2 cloves garlic, minced",
+        "Toasted sesame seeds", "Spring onions"
+      ],
+      steps: [
+        { text: "Make batter: cornstarch + flour + salt + water. Coat baby corn and deep fry until crispy, 3-4 minutes. Set aside." },
+        { text: "Heat 1 tbsp oil. Add garlic and green chilies. Fry 20 seconds." },
+        { text: "Add onion and bell pepper. Stir-fry 1 minute on HIGH." },
+        { text: "Add soy sauce, chili sauce, vinegar, and sugar. Toss in fried baby corn. Coat well." },
+        { text: "FOR NOODLES: Cook noodles, drain, and rinse with cold water." },
+        { text: "Mix sesame sauce: sesame oil + soy sauce + peanut butter + honey + chili oil + vinegar + garlic. Whisk until smooth.", tip: "These noodles are meant to be served at room temperature — the cold noodles absorb the sauce beautifully." },
+        { text: "Toss noodles with the sesame sauce. Top with sesame seeds and spring onions." },
+        { text: "Serve the chilli baby corn alongside the sesame noodles." }
+      ]
+    }
+  ]
+];
+
+let currentWeek = 0;
+const recipes = weeklyPlans[currentWeek];
+
+// ============== SHOPPING DATA ==============
+const shoppingData = {
+  "Proteins & Dairy": [
+    { item: "Paneer", qty: "250g" },
+    { item: "Eggs", qty: "1 dozen" },
+    { item: "Chicken breast or Firm tofu", qty: "200g" }
+  ],
+  "Vegetables (Fresh)": [
+    { item: "Cabbage", qty: "1 medium head" },
+    { item: "Carrots", qty: "4-5 medium" },
+    { item: "Bell peppers (any color)", qty: "2-3" },
+    { item: "Cauliflower", qty: "1 small head" },
+    { item: "Spring onions", qty: "3 bunches" },
+    { item: "Onions", qty: "3-4 large" },
+    { item: "Garlic", qty: "2 heads" },
+    { item: "Ginger", qty: "1 piece (3 inches)" },
+    { item: "Green chilies", qty: "6-8" },
+    { item: "Bean sprouts (optional)", qty: "1 small pack" }
+  ],
+  "Noodles & Rice": [
+    { item: "Basmati or long-grain rice", qty: "1 kg" },
+    { item: "Hakka noodles / ramen noodles", qty: "2 packs (400g)" },
+    { item: "Spring roll wrappers", qty: "1 pack (frozen)" }
+  ],
+  "Pantry Staples (Buy Once, Lasts Months)": [
+    { item: "Soy sauce", qty: "1 bottle" },
+    { item: "Vinegar (white or rice)", qty: "1 bottle" },
+    { item: "Chili sauce / Sriracha", qty: "1 bottle" },
+    { item: "Schezwan sauce/paste", qty: "1 jar" },
+    { item: "Tomato ketchup", qty: "1 bottle" },
+    { item: "Cornstarch", qty: "1 pack" },
+    { item: "All-purpose flour", qty: "small pack" },
+    { item: "Vegetable oil", qty: "1 bottle" },
+    { item: "Black pepper", qty: "ground, 1 pack" },
+    { item: "White pepper", qty: "ground, 1 small pack" },
+    { item: "Sugar", qty: "1 pack" },
+    { item: "Salt", qty: "1 pack" },
+    { item: "Dried red chilies", qty: "small pack" }
+  ],
+  "Optional / Frozen": [
+    { item: "Frozen mixed vegetables", qty: "1 bag" },
+    { item: "Fried noodles (for soup topping)", qty: "1 small pack" }
+  ]
+};
+
+// ============== PREP DATA ==============
+const prepTasks = [
+  {
+    title: "Sauce Base (15 min)",
+    tasks: [
+      { text: "Make Indo-Chinese base sauce: Mix 6 tbsp soy sauce + 3 tbsp vinegar + 2 tbsp chili sauce + 1 tbsp ketchup + 1 tsp sugar in a jar. Shake well. Refrigerate.", time: "5 min" },
+      { text: "Make garlic-ginger paste: Blend garlic (1 full head) and ginger (3 inches) with a splash of water into a smooth paste. Store in an airtight container.", time: "5 min" },
+      { text: "Chop and store spring onions — separate whites and greens into two containers.", time: "5 min" }
+    ]
+  },
+  {
+    title: "Vegetable Prep (25 min)",
+    tasks: [
+      { text: "Shred 1 full cabbage finely. Store in a large airtight container with a paper towel to absorb moisture.", time: "8 min" },
+      { text: "Julienne all carrots into thin matchsticks. Store separately.", time: "5 min" },
+      { text: "Dice bell peppers into 1-inch squares. Store separately.", time: "5 min" },
+      { text: "Dice onions into squares for Chilli Paneer. Store in water to keep fresh.", time: "5 min" },
+      { text: "Cut cauliflower into even, bite-sized florets for Manchurian. Pat dry and store.", time: "5 min" }
+    ]
+  },
+  {
+    title: "Rice Prep (5 min active + cooking time)",
+    tasks: [
+      { text: "Cook 4 cups of rice (makes enough for Monday and Friday fried rice). Let cool, then refrigerate in a flat container.", time: "5 min active" },
+      { text: "Spread the rice out so it dries slightly — this is key for great fried rice.", time: "1 min" }
+    ]
+  },
+  {
+    title: "Protein Prep (15 min)",
+    tasks: [
+      { text: "Cut paneer into 1-inch cubes for Tuesday's Chilli Paneer. Store in container.", time: "5 min" },
+      { text: "Shred chicken for Saturday's Manchow Soup. Marinate with 1 tsp soy sauce and cornstarch. Refrigerate.", time: "10 min" }
+    ]
+  },
+  {
+    title: "Spring Roll Filling - Optional (15 min)",
+    tasks: [
+      { text: "Pre-make the spring roll vegetable filling for Sunday. Stir-fry and let cool completely. Refrigerate.", time: "10 min" },
+      { text: "You can even wrap the spring rolls and freeze them — fry from frozen when ready.", time: "5 min" }
+    ]
+  }
+];
+
+// ============== APP LOGIC ==============
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  const labels = { weekly: 'Weekly Plan', shopping: 'Shopping List', prep: 'Sunday Prep', tips: 'Time-Saving Tips', recipeDetail: '' };
+  document.querySelectorAll('nav button').forEach(b => {
+    if (b.textContent === labels[id]) b.classList.add('active');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchWeek(weekIndex) {
+  currentWeek = parseInt(weekIndex);
+  renderWeekGrid();
+}
+
+function renderWeekGrid() {
+  const grid = document.getElementById('weekGrid');
+  const week = weeklyPlans[currentWeek];
+  grid.innerHTML = week.map((r, i) => `
+    <div class="day-card" onclick="showRecipe(${i})">
+      <div class="day-card-header">
+        <span class="day-label">${r.day}</span>
+        <span class="day-time">${r.time}</span>
+      </div>
+      <div class="day-card-body">
+        <h3>${r.name}</h3>
+        <p class="desc">${r.desc}</p>
+        <div class="tags">
+          ${r.tags.includes('easy') ? '<span class="tag easy">Super Easy</span>' : ''}
+          ${r.tags.includes('cost') ? `<span class="tag cost">${r.cost}/serving</span>` : ''}
+          <span class="tag">${r.time}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showRecipe(index) {
+  const r = weeklyPlans[currentWeek][index];
+  const content = document.getElementById('recipeContent');
+  content.innerHTML = `
+    <h2>${r.name}</h2>
+    <p style="color:var(--text-muted);margin-bottom:0.5rem;">${r.desc}</p>
+    <div class="recipe-meta">
+      <span>&#9201; ${r.time}</span>
+      <span>&#127860; Serves ${r.servings}</span>
+      <span>&#128176; ~${r.cost}</span>
+      <span>&#11088; ${r.difficulty}</span>
+    </div>
+
+    <h3>Ingredients</h3>
+    <div class="ingredients-grid">
+      ${r.ingredients.map((ing, i) => {
+        if (ing.startsWith('---')) {
+          return `<div style="grid-column:1/-1;color:var(--accent);font-weight:700;margin-top:0.5rem;">${ing.replace(/---/g, '').trim()}</div>`;
+        }
+        return `
+          <div class="ingredient-item" id="ing-${index}-${i}">
+            <input type="checkbox" id="cb-${index}-${i}" onchange="toggleIngredient(${index},${i})">
+            <label for="cb-${index}-${i}">${ing}</label>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <h3>Step-by-Step Instructions</h3>
+    <div class="steps-list">
+      ${r.steps.map((s, i) => `
+        <div class="step-item">
+          <div class="step-num">${i + 1}</div>
+          <div>
+            <div class="step-text">${s.text}</div>
+            ${s.tip ? `<div class="step-tip">Tip: ${s.tip}</div>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  showSection('recipeDetail');
+}
+
+function toggleIngredient(recipeIdx, ingIdx) {
+  const el = document.getElementById(`ing-${recipeIdx}-${ingIdx}`);
+  el.classList.toggle('checked');
+}
+
+function renderShopping() {
+  const container = document.getElementById('shoppingContent');
+  container.innerHTML = Object.entries(shoppingData).map(([category, items]) => `
+    <div class="shopping-section">
+      <h3>${category}</h3>
+      ${items.map(i => `
+        <div class="shopping-item">
+          <span>${i.item}</span>
+          <span class="qty">${i.qty}</span>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function renderPrep() {
+  const container = document.getElementById('prepContent');
+  container.innerHTML = prepTasks.map(section => `
+    <div class="prep-card">
+      <h3>${section.title}</h3>
+      ${section.tasks.map((t, i) => `
+        <div class="prep-task">
+          <input type="checkbox" id="prep-${section.title}-${i}">
+          <div>
+            <div class="prep-task-text">${t.text}</div>
+            <div class="prep-task-time">${t.time}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function toggleNotifications() {
+  const toggle = document.getElementById('notifToggle');
+  const label = document.getElementById('notifLabel');
+  const isOn = toggle.classList.toggle('on');
+
+  if (isOn && 'Notification' in window) {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') {
+        label.textContent = 'Sunday reminders ON — you\'ll get a notification';
+        // Schedule check every minute for Sunday 10 AM
+        scheduleSundayReminder();
+      } else {
+        toggle.classList.remove('on');
+        label.textContent = 'Notifications blocked by browser. Enable in browser settings.';
+      }
+    });
+  } else if (!isOn) {
+    label.textContent = 'Enable Sunday Reminders';
+    if (window.sundayReminderInterval) {
+      clearInterval(window.sundayReminderInterval);
+    }
+  }
+}
+
+function scheduleSundayReminder() {
+  // Check every 60 seconds if it's Sunday around 10:00 AM
+  if (window.sundayReminderInterval) clearInterval(window.sundayReminderInterval);
+
+  window.sundayReminderInterval = setInterval(() => {
+    const now = new Date();
+    if (now.getDay() === 0 && now.getHours() === 10 && now.getMinutes() === 0) {
+      new Notification('Indo-Chinese Meal Prep Time!', {
+        body: 'Time to prep your ingredients for the week. Open the app to see your Sunday prep plan.',
+        icon: '🥡'
+      });
+    }
+  }, 60000);
+
+  // Also show an immediate test notification
+  setTimeout(() => {
+    new Notification('Reminders Enabled!', {
+      body: 'You\'ll be reminded every Sunday at 10 AM to prep your ingredients for the week.',
+    });
+  }, 500);
+}
+
+// Initialize
+renderWeekGrid();
+renderShopping();
+renderPrep();
+</script>
+</body>
+</html>
